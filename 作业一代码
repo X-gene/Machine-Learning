@@ -1,0 +1,55 @@
+import matplotlib.pyplot as plt
+from sklearn.metrics import roc_auc_score, roc_curve
+
+y_true = [1,1,0,1,0,0,1,0,0,0]
+y_score = [0.90,0.42,0.20,0.60,0.50,0.41,0.70,0.40,0.65,0.35]
+pp = list(zip(y_true, y_score))
+tpr = []
+fpr = []
+
+# 阈值从 0.9 → 0.1
+thresholds = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+
+for score in thresholds:
+    tp = fn = fp = tn = 0
+    for true, s in pp:
+        if true == 1 and s >= score:
+            tp +=1
+        elif true ==1 and s < score:
+            fn +=1
+        elif true ==0 and s >= score:
+            fp +=1
+        else:
+            tn +=1
+    tpr.append(tp/(tp+fn))
+    fpr.append(fp/(tn+fp))
+
+# 按 FPR 排序
+points = sorted(zip(fpr, tpr))
+fpr, tpr = zip(*points)
+
+# 手动算 AUC
+auc = 0
+for i in range(len(fpr)-1):
+    auc += (fpr[i+1]-fpr[i]) * (tpr[i+1]+tpr[i])/2
+
+# 官方库算 AUC
+Auc = roc_auc_score(y_true, y_score)
+Fpr, Tpr, th = roc_curve(y_true, y_score)
+
+print("手动计算 AUC =", auc)
+print("调用库AUC =",Auc)
+
+# 画图
+plt.figure(figsize=(5,5))
+plt.title('ROC curve',fontsize=14)
+plt.xlabel('False Positive Rate',fontsize=14)
+plt.ylabel('True Positive Rate',fontsize=14)
+
+plt.plot(fpr, tpr, 'r-', label='手动算的')
+plt.plot(fpr, tpr, 'ro')
+
+plt.plot(Fpr, Tpr, 'b-', label='sklearn 官方')
+plt.plot(Fpr, Tpr, 'bo')
+plt.show()
+plt.close()
